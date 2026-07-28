@@ -5,12 +5,11 @@ import { notFound } from 'next/navigation';
 import '../ui/globals.css';
 import { hasLocale } from 'next-intl';
 import Script from 'next/script';
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
 import Footer from '../components/footer/footer';
 import HeaderSection from '../components/header-section/header-section';
 import LibsLoader from '../components/libs-loader/libs-loader';
-import DesktopAutoplayAudio from '../components/audio/audio';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -30,6 +29,12 @@ type LayoutProps = {
   params: LocaleParams;
 };
 
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }));
+}
+
+export const dynamicParams = false;
+
 export async function generateMetadata({
   params,
 }: {
@@ -40,6 +45,8 @@ export async function generateMetadata({
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
+
+  setRequestLocale(locale);
 
   const t = await getTranslations({ locale, namespace: 'meta' });
 
@@ -55,6 +62,8 @@ export default async function RootLayout({ children, params }: LayoutProps) {
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
+
+  setRequestLocale(locale);
 
   const t = await getTranslations({ locale, namespace: 'meta' });
 
@@ -152,7 +161,6 @@ export default async function RootLayout({ children, params }: LayoutProps) {
         <LibsLoader />
         <HeaderSection />
         {children}
-        <DesktopAutoplayAudio src="/audio/welcome.mp3" loop volume={0.5} />
         <Footer />
       </body>
     </html>

@@ -25,7 +25,7 @@ export default function LibsLoader() {
 
   useEffect(() => {
     const snowflake = document.createElement('img');
-    snowflake.src = '/images/snowflakes/snowflake-2.png';
+    snowflake.src = '/images/snowflakes/snowflake.png';
     snowflake.onload = () => setImages([snowflake]);
 
     const updateSnowflakeCount = () => {

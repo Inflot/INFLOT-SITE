@@ -83,9 +83,9 @@ export default function WelcomeSection() {
                                 >
                                     {leftLinks.map(({ targetId, title, classes }, index) => (
                                         <li key={index} className={classes}>
-                                            <ScrollToSection
-                                                targetId={targetId}
-                                                className='no-underline hover:underline text-white'
+                      <ScrollToSection
+                        targetId={targetId}
+                        className='no-underline hover:underline text-white text-sm md:text-base lg:text-lg'
                                             >
                                                 {title}
                                             </ScrollToSection>
@@ -110,9 +110,9 @@ export default function WelcomeSection() {
                                 >
                                     {rightLinks.map(({ targetId, title, classes }, index) => (
                                         <li key={index} className={classes}>
-                                            <ScrollToSection
-                                                targetId={targetId}
-                                                className='no-underline hover:underline text-white'
+                      <ScrollToSection
+                        targetId={targetId}
+                        className='no-underline hover:underline text-white text-sm md:text-base lg:text-lg'
                                             >
                                                 {title}
                                             </ScrollToSection>

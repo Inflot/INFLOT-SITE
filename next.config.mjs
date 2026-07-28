@@ -6,7 +6,6 @@ export default withNextIntl({
     output: 'standalone',
     trailingSlash: true,
     images: {
-        unoptimized: true,
         formats: ['image/webp'],
     },
 });

@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
+import { notFound } from 'next/navigation';
 
 import '../ui/globals.css';
-import { useTranslations } from 'next-intl';
+import { hasLocale } from 'next-intl';
 import Script from 'next/script';
 import { getTranslations } from 'next-intl/server';
+import { routing } from '@/i18n/routing';
 import Footer from '../components/footer/footer';
 import HeaderSection from '../components/header-section/header-section';
 import LibsLoader from '../components/libs-loader/libs-loader';
@@ -12,12 +14,34 @@ import DesktopAutoplayAudio from '../components/audio/audio';
 
 const inter = Inter({ subsets: ['latin'] });
 
-type Props = {
-  params: { id: string };
+function JsonLd({ data }: { data: object }) {
+  return (
+    <script
+      type='application/ld+json'
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+    />
+  );
+}
+
+type LocaleParams = Promise<{ locale: string }>;
+
+type LayoutProps = {
+  children: React.ReactNode;
+  params: LocaleParams;
 };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const t = await getTranslations('meta');
+export async function generateMetadata({
+  params,
+}: {
+  params: LocaleParams;
+}): Promise<Metadata> {
+  const { locale } = await params;
+
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
+
+  const t = await getTranslations({ locale, namespace: 'meta' });
 
   return {
     title: t('title'),
@@ -25,19 +49,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const t = useTranslations('meta');
+export default async function RootLayout({ children, params }: LayoutProps) {
+  const { locale } = await params;
 
-  const JsonLd = ({ data }: { data: object }) => (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
-    />
-  );
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
+
+  const t = await getTranslations({ locale, namespace: 'meta' });
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -47,7 +66,11 @@ export default function RootLayout({
   };
 
   return (
-    <html lang={t('lang')} className='scroll-smooth'>
+    <html
+      lang={t('lang')}
+      className='scroll-smooth'
+      data-scroll-behavior='smooth'
+    >
       <head>
         <Script
           async

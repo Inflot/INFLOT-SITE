@@ -9,31 +9,77 @@ import HeaderLinks from '../header-links/header-links';
 import LangSwitcher from '../lang-switcher/lang-switcher';
 import { useScrollDirection } from '../../hooks/use-scroll-direction';
 import { InflotLinks } from '../../types/types';
-import { useLocale } from 'next-intl';
-import { useEffect, useRef } from 'react';
-import { usePathname } from 'next/navigation';
+import { type MouseEvent, useEffect, useRef } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 
 type HeaderProps = {
+  locale: string;
   langs: Record<string, string>;
   links: InflotLinks;
   title: string;
 };
 
+const PENDING_ANCHOR_KEY = 'inflot:pending-header-anchor';
+
+const normalizePathname = (value: string) =>
+  value === '/' ? value : value.replace(/\/+$/, '');
+
 export default function Header({
+  locale,
   langs,
   title,
   links: { about, staff, services, surveys, contacts, mission, marineLinks },
 }: HeaderProps) {
-  const { scrollDirection, isPageOnTop } = useScrollDirection();
+  const { isPageOnTop } = useScrollDirection();
 
-  const locale = useLocale();
   const pathname = usePathname();
+  const router = useRouter();
   const burgerRef = useRef<HTMLInputElement>(null);
 
-  const check = () => burgerRef.current?.click();
+  const closeBurgerMenu = () => burgerRef.current?.click();
+  const localePrefix = locale === 'ru' ? '' : `/${locale}`;
+  const homePath = `${localePrefix}/`;
 
-  const getLocalePath = () =>
-    locale === 'GB' ? 'en' : locale.toLocaleLowerCase();
+  const handleHeaderLinkClick = (
+    event: MouseEvent<HTMLAnchorElement>,
+    link: string,
+    targetId?: string,
+    closeMenu = false
+  ) => {
+    if (closeMenu) {
+      closeBurgerMenu();
+    }
+
+    if (!targetId) return;
+
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    const url = new URL(link, window.location.href);
+    const isCurrentPage =
+      normalizePathname(url.pathname) ===
+      normalizePathname(window.location.pathname);
+
+    event.preventDefault();
+
+    if (!isCurrentPage) {
+      window.sessionStorage.setItem(PENDING_ANCHOR_KEY, targetId);
+      router.push(`${url.pathname}${url.search}`, { scroll: false });
+      return;
+    }
+
+    const target = document.getElementById(targetId);
+
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const handleBurgerMenu = () => {
     const button = burgerRef.current;
@@ -51,42 +97,58 @@ export default function Header({
     };
   }, []);
 
+  useEffect(() => {
+    const targetId = window.sessionStorage.getItem(PENDING_ANCHOR_KEY);
+
+    if (!targetId) return;
+
+    window.sessionStorage.removeItem(PENDING_ANCHOR_KEY);
+
+    document
+      .getElementById(targetId)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [pathname]);
+
   const headerLinks = [
     {
       title: about,
-      link: `/${getLocalePath()}/#about`,
+      link: homePath,
+      targetId: 'about',
     },
     {
       title: mission,
-      link: `/${getLocalePath()}/#mission`,
+      link: homePath,
+      targetId: 'mission',
     },
     {
       title: staff,
-      link: `/${getLocalePath()}/#staff`,
+      link: homePath,
+      targetId: 'staff',
     },
     {
       title: services,
-      link: `/${getLocalePath()}/#services`,
+      link: homePath,
+      targetId: 'services',
     },
     {
       title: surveys,
-      link: `/${getLocalePath()}/#surveys`,
+      link: homePath,
+      targetId: 'surveys',
     },
     {
       title: marineLinks,
-      link: `/${getLocalePath()}/marine_links`,
+      link: `${localePrefix}/marine_links`,
     },
     {
       title: contacts,
-      link: pathname === '/' ? '#contacts' : `${pathname}/#contacts`,
+      link: pathname,
+      targetId: 'contacts',
     },
   ];
 
   if (pathname.includes('marine_links')) {
     headerLinks.splice(5, 1);
   }
-
-  // ${scrollDirection && scrollDirection === 'down' ? '-top-60' : 'top-0'}
 
   return (
     <header
@@ -99,7 +161,7 @@ export default function Header({
       content-center items-center`}
     >
       <Link
-        href={`/${getLocalePath()}`}
+        href={homePath}
         className='absolute lg:relative flex items-center justify-center w-full lg:w-auto'
       >
         <Image
@@ -119,6 +181,7 @@ export default function Header({
       <nav className='burger-content lg:hidden'>
         <div className='burger-lang-switcher pr-0'>
           <LangSwitcher
+            currentLocale={locale}
             langs={langs}
             id='burger-flags-select'
             rfsKey='burger-flags-select'
@@ -132,9 +195,18 @@ export default function Header({
         />
         <label htmlFor='burger' className='burger-label'></label>
         <ul className='burger-content-links'>
-          {headerLinks.map(({ link, title }) => (
-            <li key={link} className='burger-content-link text-xl lg:text-2xl'>
-              <Link href={link} onClick={check} className='burger-content-ref'>
+          {headerLinks.map(({ link, targetId, title }) => (
+            <li
+              key={`${link}:${targetId ?? ''}`}
+              className='burger-content-link text-xl lg:text-2xl'
+            >
+              <Link
+                href={link}
+                onClick={(event) =>
+                  handleHeaderLinkClick(event, link, targetId, true)
+                }
+                className='burger-content-ref'
+              >
                 {title}
               </Link>
             </li>
@@ -143,8 +215,16 @@ export default function Header({
       </nav>
 
       <nav className='hidden lg:flex z-50 justify-between items-center h-24 mx-5'>
-        <LangSwitcher langs={langs} id='flags-select' rfsKey='flags-select' />
-        <HeaderLinks links={headerLinks} />
+        <LangSwitcher
+          currentLocale={locale}
+          langs={langs}
+          id='flags-select'
+          rfsKey='flags-select'
+        />
+        <HeaderLinks
+          links={headerLinks}
+          onLinkClick={handleHeaderLinkClick}
+        />
       </nav>
     </header>
   );

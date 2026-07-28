@@ -1,7 +1,12 @@
 import Header from '../header/header';
-import { useTranslations } from 'next-intl';
+import {
+  NextIntlClientProvider,
+  useLocale,
+  useTranslations,
+} from 'next-intl';
 
 export default function HeaderLinks() {
+  const locale = useLocale();
   const l = useTranslations('lang');
   const h = useTranslations('navigation');
   const tMeta = useTranslations('meta');
@@ -24,5 +29,14 @@ export default function HeaderLinks() {
     marineLinks: h('marineLinks'),
   };
 
-  return <Header langs={langs} links={links} title={tMeta('title')}/>;
+  return (
+    <NextIntlClientProvider locale={locale} messages={null}>
+      <Header
+        locale={locale}
+        langs={langs}
+        links={links}
+        title={tMeta('title')}
+      />
+    </NextIntlClientProvider>
+  );
 }

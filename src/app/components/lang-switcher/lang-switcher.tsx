@@ -1,31 +1,45 @@
 'use client';
 
-import { usePathname, useRouter } from '../navigation';
+import { usePathname, useRouter } from '@/i18n/navigation';
 import { useTransition } from 'react';
-import { useLocale } from 'next-intl';
 import ReactFlagsSelect from 'react-flags-select';
 
 import './lang-switcher.css';
 
-export type TFunction = (key: string, values?: any, formats?: any) => string;
-
 type LangSwitcherProps = {
+  currentLocale: string;
   langs: Record<string, string>;
   id: string;
   rfsKey: string;
 };
 
-export default function LangSwitcher({ langs, id, rfsKey }: LangSwitcherProps) {
-  const [_, startTransition] = useTransition();
+const localeByCountry = {
+  RU: 'ru',
+  GB: 'en',
+  DE: 'de',
+  FR: 'fr',
+  NO: 'no',
+} as const;
+
+export default function LangSwitcher({
+  currentLocale,
+  langs,
+  id,
+  rfsKey,
+}: LangSwitcherProps) {
+  const [, startTransition] = useTransition();
   const pathname = usePathname();
-  const locale = useLocale();
   const router = useRouter();
 
   const handleChange = (code: string) => {
+    const nextLocale = localeByCountry[code as keyof typeof localeByCountry];
+
+    if (!nextLocale) return;
+
     startTransition(() =>
       router.replace(pathname, {
-        locale: code === 'GB' ? 'en' : code.toLocaleLowerCase(),
-        scroll: false
+        locale: nextLocale,
+        scroll: false,
       })
     );
   };
@@ -39,7 +53,7 @@ export default function LangSwitcher({ langs, id, rfsKey }: LangSwitcherProps) {
       customLabels={{
         ...langs,
       }}
-      selected={locale === 'en' ? 'GB' : locale.toUpperCase()}
+      selected={currentLocale === 'en' ? 'GB' : currentLocale.toUpperCase()}
       onSelect={(code) => handleChange(code)}
       showSelectedLabel={false}
       selectedSize={20}

@@ -26,7 +26,7 @@ export default function LibsLoader() {
   useEffect(() => {
     const snowflake = document.createElement('img');
     snowflake.src = '/images/snowflakes/snowflake-2.png';
-    setImages([snowflake]);
+    snowflake.onload = () => setImages([snowflake]);
 
     const updateSnowflakeCount = () => {
       const screenWidth = window.innerWidth;
@@ -34,7 +34,14 @@ export default function LibsLoader() {
       setSnowflakeCount(Math.max(count, 75));
     };
 
-    updateSnowflakeCount();
+    const frame = window.requestAnimationFrame(updateSnowflakeCount);
+    window.addEventListener('resize', updateSnowflakeCount);
+
+    return () => {
+      snowflake.onload = null;
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('resize', updateSnowflakeCount);
+    };
   }, []);
 
   // useEffect(() => {

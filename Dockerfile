@@ -1,21 +1,32 @@
-# Builder image
-FROM node:21-bookworm-slim as builder
+FROM node:24-bookworm-slim AS dependencies
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install git -y
-#RUN git clone https://github.com/Artur-Sg/INFLOT .
+COPY package.json package-lock.json ./
+RUN npm ci
+
+FROM node:24-bookworm-slim AS builder
+
+WORKDIR /app
+
+COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
-RUN npm install && npm run build
-RUN cp -r ./public ./.next/standalone
-RUN cp -r ./.next/static ./.next/standalone/.next
+RUN npm run build
 
+FROM node:24-bookworm-slim AS runner
 
-# Production image
-FROM node:21-bookworm-slim
+ENV NODE_ENV=production
+ENV HOSTNAME=0.0.0.0
+ENV PORT=3000
 
 WORKDIR /site
 
-COPY --from=builder /app/.next/standalone .
+COPY --from=builder --chown=node:node /app/public ./public
+COPY --from=builder --chown=node:node /app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 
-ENTRYPOINT [ "node", "server.js" ]
+USER node
+
+EXPOSE 3000
+
+CMD ["node", "server.js"]

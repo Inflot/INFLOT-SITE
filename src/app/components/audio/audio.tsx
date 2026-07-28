@@ -11,9 +11,7 @@ export default function DesktopAutoplayAudio({ src, loop = true, volume = 1 }: P
     const cleanupRef = useRef<(() => void) | null>(null);
     const buttonRef = useRef<HTMLButtonElement | null>(null);
 
-    const [isDesktop, setIsDesktop] = useState(false);
     const [isPlaying, setIsPlaying] = useState(false);
-    const [blocked, setBlocked] = useState(false);
     const { width } = useWindowDimensions();
 
     useEffect(() => {
@@ -26,7 +24,6 @@ export default function DesktopAutoplayAudio({ src, loop = true, volume = 1 }: P
         };
 
         const desktop = detectDesktop();
-        setIsDesktop(desktop);
         if (!desktop) return;
 
         const audio = new Audio(src);
@@ -49,11 +46,9 @@ export default function DesktopAutoplayAudio({ src, loop = true, volume = 1 }: P
             try {
                 await audioRef.current.play();
                 setIsPlaying(true);
-                setBlocked(false);
                 removeInteractionListeners();
             } catch {
                 setIsPlaying(false);
-                setBlocked(true);
             }
         }
 
@@ -61,9 +56,7 @@ export default function DesktopAutoplayAudio({ src, loop = true, volume = 1 }: P
             try {
                 await audio.play();
                 setIsPlaying(true);
-                setBlocked(false);
             } catch {
-                setBlocked(true);
                 setIsPlaying(false);
                 window.addEventListener("mousedown", unlockAudio, { once: true });
                 window.addEventListener("keydown", unlockAudio, { once: true });
@@ -79,10 +72,9 @@ export default function DesktopAutoplayAudio({ src, loop = true, volume = 1 }: P
                 setIsPlaying(false);
             } else {
                 audioRef.current.play()
-                    .then(() => { setIsPlaying(true); setBlocked(false); })
+                    .then(() => { setIsPlaying(true); })
                     .catch(() => {
                         setIsPlaying(false);
-                        setBlocked(true);
                         window.addEventListener("mousedown", unlockAudio, { once: true });
                         window.addEventListener("keydown", unlockAudio, { once: true });
                         window.addEventListener("touchstart", unlockAudio, { once: true });
@@ -101,7 +93,6 @@ export default function DesktopAutoplayAudio({ src, loop = true, volume = 1 }: P
             audio.src = "";
             audioRef.current = null;
             setIsPlaying(false);
-            setBlocked(false);
         };
     }, [src, loop, volume]);
 
@@ -109,15 +100,13 @@ export default function DesktopAutoplayAudio({ src, loop = true, volume = 1 }: P
         const a = audioRef.current;
         if (!a) return;
         if (a.paused) {
-            try { await a.play(); setIsPlaying(true); setBlocked(false); }
-            catch { setIsPlaying(false); setBlocked(true); }
+            try { await a.play(); setIsPlaying(true); }
+            catch { setIsPlaying(false); }
         } else {
             a.pause();
             setIsPlaying(false);
         }
     };
-
-    if (!isDesktop) return null;
 
     return (
         <button
@@ -128,7 +117,7 @@ export default function DesktopAutoplayAudio({ src, loop = true, volume = 1 }: P
             onKeyDown={(e) => { e.stopPropagation(); }}
             onTouchStart={(e) => { e.stopPropagation(); }}
             className={`
-                        z-[9999]
+                        z-[9999] hidden [@media(pointer:fine)]:block
                         fixed bottom-8 left-8 md:bottom-12 md:left-12
                         bg-cyan-800 hover:bg-cyan-950 text-white font-bold
                         py-2 px-2 rounded-full opacity-75 hover:opacity-90 transition-opacity border-none

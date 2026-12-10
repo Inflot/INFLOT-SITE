@@ -5,7 +5,7 @@ import {
   useTranslations,
 } from 'next-intl';
 
-export default function HeaderLinks() {
+export default function HeaderLinks({ christmasLogo }: { christmasLogo: boolean }) {
   const locale = useLocale();
   const l = useTranslations('lang');
   const h = useTranslations('navigation');
@@ -36,6 +36,7 @@ export default function HeaderLinks() {
         langs={langs}
         links={links}
         title={tMeta('title')}
+        christmasLogo={christmasLogo}
       />
     </NextIntlClientProvider>
   );

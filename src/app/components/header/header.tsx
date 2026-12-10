@@ -17,6 +17,7 @@ type HeaderProps = {
   langs: Record<string, string>;
   links: InflotLinks;
   title: string;
+  christmasLogo: boolean;
 };
 
 const PENDING_ANCHOR_KEY = 'inflot:pending-header-anchor';
@@ -28,6 +29,7 @@ export default function Header({
   locale,
   langs,
   title,
+  christmasLogo,
   links: { about, staff, services, surveys, contacts, mission, marineLinks },
 }: HeaderProps) {
   const { isPageOnTop } = useScrollDirection();
@@ -165,15 +167,15 @@ export default function Header({
         className='absolute lg:relative flex items-center justify-center w-full lg:w-auto'
       >
         <Image
-          width='220'
-          height='100'
+          width={220}
+          height={christmasLogo ? 147 : 151}
           className={`
             ${isPageOnTop ? 'h-24 sm:h-28 md:h-30 lg:h-30' : 'h-10 hidden'}
             mt-24 md:mt-0 lg:mt-0
             mx-0 lg:ml-20 lg:mr-5 z-50 mb-4 md:mb-0 logo--shadow pointer-events-none select-none block w-auto
             transition-all duration-500
           `}
-          src='/logo.png'
+          src={christmasLogo ? '/logo-christmas.png' : '/logo.png'}
           alt={title}
         />
       </Link>

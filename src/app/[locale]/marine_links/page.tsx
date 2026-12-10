@@ -1,11 +1,38 @@
 import { routing } from '@/i18n/routing';
+import type { Metadata } from 'next';
 import { hasLocale } from 'next-intl';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SlAnchor } from "react-icons/sl";
 import GoBack from '../../components/go-back-btn/go-back-btn';
+import { createPageMetadata } from '../../lib/page-metadata';
 import './page.css';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+
+  if (!hasLocale(routing.locales, locale)) {
+    notFound();
+  }
+
+  const [site, marineLinks] = await Promise.all([
+    getTranslations({ locale, namespace: 'meta' }),
+    getTranslations({ locale, namespace: 'marineLinks' }),
+  ]);
+
+  return createPageMetadata({
+    locale,
+    page: 'marine_links',
+    title: `${marineLinks('title')} | ${site('title')}`,
+    description: site('description'),
+    siteName: site('title'),
+  });
+}
 
 export default async function Page({
   params,
@@ -17,8 +44,6 @@ export default async function Page({
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
-
-  setRequestLocale(locale);
 
   const t = await getTranslations({ locale, namespace: 'marineLinks' });
 

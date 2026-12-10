@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import '../ui/globals.css';
 import { hasLocale } from 'next-intl';
 import Script from 'next/script';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
 import Footer from '../components/footer/footer';
 import HeaderSection from '../components/header-section/header-section';
@@ -50,11 +50,10 @@ export async function generateMetadata({
     notFound();
   }
 
-  setRequestLocale(locale);
-
   const t = await getTranslations({ locale, namespace: 'meta' });
 
   return {
+    metadataBase: new URL('https://inflot.com'),
     title: t('title'),
     description: t('description'),
   };
@@ -66,8 +65,6 @@ export default async function RootLayout({ children, params }: LayoutProps) {
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
-
-  setRequestLocale(locale);
 
   const t = await getTranslations({ locale, namespace: 'meta' });
   const christmasIcons = isChristmasIconSeason();
@@ -137,31 +134,6 @@ export default async function RootLayout({ children, params }: LayoutProps) {
 
         <JsonLd data={jsonLd} />
 
-        {/* Last-Modified */}
-        <meta
-          httpEquiv='Last-Modified'
-          content='Sun, 06 Dec 2024 11:25:20 GMT'
-        ></meta>
-
-        {/* Twitter */}
-        <meta name='twitter:card' content='summary_large_image' />
-        <meta name='twitter:title' content={t('title')} />
-        <meta name='twitter:description' content={t('description')} />
-        <meta name='twitter:image' content='https://inflot.com/og.png' />
-        <meta httpEquiv='x-ua-compatible' content='ie=edge' />
-        <meta
-          name='viewport'
-          content='width=device-width, initial-scale=1.0, maximum-scale=1.0,user-scalable=0'
-        />
-        {/* OG */}
-        <meta property='og:type' content='website' />
-        <meta property='og:title' content={t('title')} />
-        <meta property='og:description' content={t('description')} />
-        <meta property='og:url' content='https://inflot.com' />
-        <meta property='og:image' content='https://inflot.com/og.png' />
-        <meta property='og:image:alt' content={t('description')} />
-        <meta property='og:locale' content={t('lang')} />
-        <meta property='og:site_name' content={t('title')} />
       </head>
 
       <body className={inter.className} suppressHydrationWarning={true}>
